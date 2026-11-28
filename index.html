@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="data:,">
 <link rel="alternate" hreflang="en" href="https://www.venkateshkumarraju.in/">
 <link rel="alternate" hreflang="x-default" href="https://www.venkateshkumarraju.in/">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -603,7 +604,9 @@ section[id], footer[id] { scroll-margin-top: 84px; }
   box-shadow: 0 8px 32px rgba(31, 38, 135, 0.10), inset 0 0 0 1px rgba(255,255,255,0.35);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  transition: box-shadow .35s ease, border-color .35s ease, transform .25s ease;
+  transition: box-shadow .35s ease, border-color .35s ease, transform .25s ease,
+              opacity .25s ease, flex-grow .6s cubic-bezier(.25, 1, .5, 1),
+              flex-basis .6s cubic-bezier(.25, 1, .5, 1), max-width .6s cubic-bezier(.25, 1, .5, 1);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -853,6 +856,69 @@ section[id], footer[id] { scroll-margin-top: 84px; }
   transform: translateX(4px);
   background: var(--pal-blue);
   color: #ffffff;
+}
+
+/* Split-panel sweep + staged typography. Panels stay behind the readable content. */
+.proj-card.reveal-3d {
+  transform: translateY(36px) scale(.985);
+  transform-origin: center;
+}
+.proj-card.reveal-3d.visible { transform: translateY(0) scale(1); }
+.proj-split {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  z-index: 1;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .48s cubic-bezier(.66, .08, .19, .97);
+}
+.proj-split--top {
+  top: 0;
+  background: linear-gradient(105deg, rgba(48,175,255,.16), rgba(146,238,255,.07) 72%, transparent);
+}
+.proj-split--bottom {
+  top: 50%;
+  background: linear-gradient(105deg, rgba(196,247,202,.20), rgba(216,255,197,.08) 72%, transparent);
+  transition-delay: .09s;
+}
+[data-theme="dark"] .proj-split--top {
+  background: linear-gradient(105deg, rgba(48,175,255,.17), rgba(146,238,255,.05) 72%, transparent);
+}
+[data-theme="dark"] .proj-split--bottom {
+  background: linear-gradient(105deg, rgba(196,247,202,.09), rgba(48,175,255,.04) 72%, transparent);
+}
+.proj-card:is(:hover, :focus-visible) .proj-split { transform: scaleX(1); }
+.proj-card:focus-visible {
+  outline: 3px solid var(--pal-blue);
+  outline-offset: 5px;
+}
+.proj-card h3 .motion-word,
+.proj-card p.proj-desc .motion-word,
+.proj-card h3 .motion-char {
+  display: inline-block;
+}
+.proj-card h3 .motion-char { transform-origin: 50% 100%; }
+
+@keyframes proj-char-reveal {
+  from { opacity: 0; transform: translateY(.7em) rotateX(-65deg); }
+  to { opacity: 1; transform: translateY(0) rotateX(0); }
+}
+@keyframes proj-word-reveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .proj-card:is(:hover, :focus-visible) h3 .motion-char {
+    animation: proj-char-reveal .58s both cubic-bezier(.22,1,.36,1);
+    animation-delay: calc(.08s + var(--char-index) * .018s);
+  }
+  .proj-card:is(:hover, :focus-visible) p.proj-desc .motion-word {
+    animation: proj-word-reveal .42s both cubic-bezier(.22,1,.36,1);
+    animation-delay: calc(.16s + var(--word-index) * .012s);
+  }
 }
 
 /* ========================================================
@@ -1192,14 +1258,242 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
 .delay-3 { transition-delay: .3s; }
 .delay-4 { transition-delay: .4s; }
 
+@media (max-width: 820px) {
+  /* Avoid off-screen 3D entrance transforms and reduce mobile rendering work. */
+  .reveal-3d { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .tilt-card, .proj-card { transform: none !important; }
+  .proj-split { display: none; }
+  .proj-card .motion-char, .proj-card .motion-word { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #globe-canvas, .scroll-hint { display: none; }
   .profile-orb-canvas { animation: none; }
   .reveal-3d { opacity: 1; transform: none; transition: none; }
   .tilt-card, .proj-card { transform: none !important; transition: none !important; }
+  .proj-split { display: none; }
+  .proj-card .motion-char, .proj-card .motion-word { animation: none !important; }
   html { scroll-behavior: auto; }
 }
 
+
+
+/* ========================================================
+   IMAGE-LED SCROLL STACKS — PROJECTS & PUBLICATIONS
+   Full-width panels remain readable while later cards advance over them.
+   ======================================================== */
+.proj-grid,
+.pub-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  perspective: none;
+}
+.proj-card,
+.pub-card {
+  --stack-scale: 1;
+  --stack-y: 0px;
+  --media-scale: 1.045;
+  --stack-shade: 0;
+  position: relative;
+  isolation: isolate;
+  max-width: none;
+  min-width: 0;
+  min-height: 520px;
+  padding: clamp(1.7rem, 3.5vw, 3.2rem);
+  overflow: hidden;
+  border: 1px solid rgba(146, 238, 255, .24);
+  border-radius: 24px;
+  background: #0a1b2e;
+  box-shadow: 0 24px 60px -28px rgba(10, 27, 46, .58);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform-style: flat;
+  will-change: transform;
+}
+.pub-card { min-height: 480px; border-left: 1px solid rgba(146, 238, 255, .24); }
+.proj-card-media,
+.pub-card-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: #0a1b2e;
+}
+.proj-card-media img,
+.pub-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(var(--media-scale));
+  transform-origin: center;
+  will-change: transform;
+}
+.proj-card-media::after,
+.pub-card-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(7, 22, 37, .96) 0%, rgba(7, 22, 37, .88) 43%, rgba(7, 22, 37, .40) 78%, rgba(7, 22, 37, .52) 100%),
+    linear-gradient(0deg, rgba(7, 22, 37, .90) 0%, transparent 58%);
+}
+.proj-card-media::before,
+.pub-card-media::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #071625;
+  opacity: var(--stack-shade);
+  pointer-events: none;
+}
+.proj-card-inner { z-index: 3; transform-style: flat; }
+.proj-card::before,
+.pub-card::before { z-index: 2; }
+.proj-card::after,
+.pub-card::after {
+  z-index: 4;
+  border-color: rgba(146, 238, 255, .18);
+  border-radius: 23px;
+}
+.proj-card:hover,
+.pub-card:hover,
+[data-theme="dark"] .proj-card:hover,
+[data-theme="dark"] .pub-card:hover {
+  background: #0a1b2e;
+  border-color: rgba(146, 238, 255, .52);
+  box-shadow: 0 28px 70px -26px rgba(10, 27, 46, .72);
+}
+.proj-card h3,
+.pub-card h3,
+.proj-card:hover h3 { color: #f5fbf8; }
+.proj-card p.proj-desc,
+.pub-card p.pub-abstract,
+.pub-date { color: #d8e6ee; }
+.proj-card p.proj-desc { max-width: 62ch; }
+.proj-card .proj-header,
+.proj-card h3,
+.proj-card p.proj-desc,
+.proj-card .proj-metric,
+.proj-card .stack,
+.proj-card .proj-footer,
+.pub-card .pub-venue,
+.pub-card .pub-date,
+.pub-card h3,
+.pub-card p.pub-abstract,
+.pub-card .pub-doi { transform: none; }
+.proj-card .proj-metric {
+  color: #e5f8ef;
+  background: rgba(7, 22, 37, .68);
+  border-color: rgba(196, 247, 202, .34);
+}
+.proj-card .stack span {
+  color: #e7f7ff;
+  background: rgba(7, 22, 37, .62);
+  border-color: rgba(146, 238, 255, .30);
+}
+.proj-card:hover .stack span {
+  color: #f5fbf8;
+  background: rgba(48, 175, 255, .24);
+  border-color: rgba(146, 238, 255, .62);
+}
+.proj-card .proj-footer { border-top-color: rgba(146, 238, 255, .25); }
+.proj-learn-more,
+.proj-card:hover .proj-learn-more,
+.pub-doi,
+.pub-card:hover .pub-doi { color: #92eeff; }
+.proj-icon-box,
+.proj-arrow-circle,
+.proj-gh-btn {
+  background: rgba(7, 22, 37, .68);
+  border-color: rgba(146, 238, 255, .40);
+}
+.pub-card > :not(.pub-card-media) { position: relative; z-index: 3; }
+.pub-card .pub-venue {
+  color: #d8ffc5;
+  background: rgba(7, 22, 37, .72);
+  border-color: rgba(196, 247, 202, .36);
+}
+.pub-card h3 a:hover { color: #92eeff; }
+.pub-card .pub-doi { margin-top: auto; }
+.proj-grid .proj-card.reveal-3d,
+.proj-grid .proj-card.reveal-3d.visible,
+.pub-grid .pub-card.reveal-3d,
+.pub-grid .pub-card.reveal-3d.visible {
+  opacity: 1;
+  transform: translate3d(0, var(--stack-y), 0) scale(var(--stack-scale));
+  transform-origin: center top;
+  transition: box-shadow .25s ease, border-color .25s ease;
+}
+
+@media (min-width: 700px) {
+  .proj-card-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: end;
+  }
+  .proj-card h3 {
+    max-width: 24ch;
+    font-size: clamp(1.8rem, 3vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -.035em;
+  }
+  .proj-card p.proj-desc { font-size: 1.02rem; }
+  .pub-card > :not(.pub-card-media) { max-width: min(780px, 82%); }
+  .pub-card h3 { font-size: clamp(1.55rem, 2.4vw, 2.15rem); line-height: 1.25; }
+  .pub-card p.pub-abstract { font-size: 1rem; max-width: 72ch; }
+}
+
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  .proj-grid { gap: 22vh; padding: 4vh 0 20vh; }
+  .proj-grid .proj-card {
+    position: sticky;
+    top: calc(88px + var(--stack-index, 0) * 9px);
+    height: clamp(540px, 68vh, 620px);
+    min-height: 540px;
+  }
+  .pub-grid { gap: 24vh; padding: 4vh 0 18vh; }
+  .pub-grid .pub-card {
+    position: sticky;
+    top: calc(100px + var(--stack-index, 0) * 12px);
+    height: clamp(620px, 76vh, 700px);
+    min-height: 620px;
+  }
+}
+
+@media (max-width: 699px) {
+  .proj-card,
+  .pub-card { min-height: 0; padding: 1.5rem; border-radius: 20px; }
+  .proj-card-inner { display: flex; gap: 2rem; }
+  .proj-card h3 { font-size: 1.65rem; line-height: 1.2; }
+  .proj-card p.proj-desc,
+  .pub-card p.pub-abstract { font-size: .98rem; }
+  .proj-card-media::after,
+  .pub-card-media::after {
+    background: linear-gradient(180deg, rgba(7, 22, 37, .76) 0%, rgba(7, 22, 37, .91) 55%, rgba(7, 22, 37, .96) 100%);
+  }
+  .pub-card > :not(.pub-card-media) { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proj-grid,
+  .pub-grid { gap: 2rem; padding: 0; }
+  .proj-grid .proj-card,
+  .pub-grid .pub-card {
+    position: relative;
+    top: auto;
+    height: auto;
+    transform: none !important;
+  }
+  .proj-card-media img,
+  .pub-card-media img { transform: scale(1.02); }
+}
 
 /* 3D Experience scene styles */
 .xp-scene { position: relative; height: 640px; border-radius: 22px; border: 1px solid var(--border);
@@ -1312,7 +1606,7 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
       <div class="profile-orb" aria-label="Animated profile picture with transparent background">
         <canvas id="profile-sphere-canvas" class="profile-orb-canvas" aria-hidden="true"></canvas>
         <img src="https://raw.githubusercontent.com/venkateshkumarraju/venkateshkumarraju/main/assets/venkatesh%20kumar%20picture.png"
-             alt="Venkatesh Kumar Raju — GIS Engineer and certified drone pilot">
+             alt="Venkatesh Kumar Raju — GIS Engineer and certified drone pilot" loading="lazy" decoding="async" width="460" height="460">
       </div>
     </div>
     <div class="reveal-3d">
@@ -1397,6 +1691,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
          tabindex="0"
          role="button"
          aria-label="View Coral Intel project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/coral-intel.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
@@ -1439,6 +1736,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
          tabindex="0"
          role="button"
          aria-label="View Drone Photogrammetry and 3D Mapping project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/drone-mapping.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
@@ -1476,6 +1776,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
          tabindex="0"
          role="button"
          aria-label="View ANPR & YOLO11 Object Detection project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/anpr-detection.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
@@ -1518,6 +1821,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
          tabindex="0"
          role="button"
          aria-label="View Virtual Makeup and Facial Landmarks project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/virtual-makeup.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
@@ -1560,6 +1866,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
          tabindex="0"
          role="button"
          aria-label="View Geospatial Infrastructure Digitization project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/gis-digitization.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
@@ -1597,6 +1906,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
          tabindex="0"
          role="button"
          aria-label="View Lemon Segmentation and Tracking project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/lemon-segmentation.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
@@ -1632,7 +1944,49 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
       </div>
     </div>
 
-
+    <!-- PROJECT 7: FARM MONITOR -->
+    <div class="proj-card tilt-card reveal-3d delay-1"
+         data-category="gis"
+         data-id="farm-monitor"
+         tabindex="0"
+         role="button"
+         aria-label="View Farm Monitor project details">
+      <div class="proj-card-media" aria-hidden="true">
+        <img src="assets/projects/farm-monitor.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
+      <div class="proj-card-inner">
+        <div>
+          <div class="proj-header">
+            <div class="proj-badge"><span class="proj-status-dot"></span>Agricultural GIS • Sentinel-2</div>
+            <div class="proj-icon-box">🌾</div>
+          </div>
+          <h3>Farm Monitor</h3>
+          <p class="proj-desc">Browser-based GIS workspace for inspecting field boundaries, comparing Sentinel-2 imagery, and turning vegetation and moisture indices into practical field-visit and irrigation decisions.</p>
+        </div>
+        <div>
+          <div class="proj-metric">
+            <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+            <span>7 Satellite Indices • 10-Scene Season Trends</span>
+          </div>
+          <div class="stack">
+            <span>React</span>
+            <span>TypeScript</span>
+            <span>Leaflet</span>
+            <span>Sentinel-2</span>
+            <span>STAC API</span>
+          </div>
+          <div class="proj-footer">
+            <span class="proj-learn-more">Deep Dive Details</span>
+            <div class="proj-card-actions">
+              <a href="https://github.com/venkateshkumarraju/Farm-Monitor" target="_blank" rel="noopener" class="proj-gh-btn" title="View Farm Monitor on GitHub" onclick="event.stopPropagation()">
+                <svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
+              </a>
+              <div class="proj-arrow-circle">→</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
   </div>
 </section>
@@ -1657,6 +2011,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
     <!-- PUBLICATION 1 -->
     <article class="pub-card tilt-card reveal-3d delay-1">
       
+      <div class="pub-card-media" aria-hidden="true">
+        <img src="assets/publications/coral-intel-framework.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="pub-venue">📚 Intelligent Marine Technology and Systems</div>
       <div class="pub-date">Jun 2026</div>
       <h3><a href="https://link.springer.com/article/10.1007/s44295-026-00107-5" target="_blank" rel="noopener">Coral Intel: a YOLOv8 deep learning framework for monitoring Caribbean corals</a></h3>
@@ -1666,6 +2023,9 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
 
     <!-- PUBLICATION 2 -->
     <article class="pub-card tilt-card reveal-3d delay-2">
+      <div class="pub-card-media" aria-hidden="true">
+        <img src="assets/publications/coral-segmentation.webp" alt="" loading="lazy" decoding="async" width="1600" height="1000">
+      </div>
       <div class="pub-venue">📚 Journal of Marine Science and Engineering</div>
       <div class="pub-date">Nov 2026</div>
       <h3><a href="https://www.mdpi.com/2077-1312/14/21/2096" target="_blank" rel="noopener">Automated coral detection and instance segmentation in underwater imagery: Evaluating YOLO model performance and transferability to mesophotic coral ecosystems</a></h3>
@@ -1878,29 +2238,184 @@ themeToggleBtn.addEventListener('click', () => {
   } catch (e) { console.warn('3D scene skipped:', e); }
 })();
 
-/* ================= 3D TILT EFFECT (FOR EXPERTISE & PROJECT CARDS) ================= */
+/* ================= PROJECT CARD SPLIT & STAGGERED MOTION ================= */
+function prepareProjectCardMotion() {
+  document.querySelectorAll('.proj-card').forEach(card => {
+    const topPanel = document.createElement('span');
+    const bottomPanel = document.createElement('span');
+    topPanel.className = 'proj-split proj-split--top';
+    bottomPanel.className = 'proj-split proj-split--bottom';
+    topPanel.setAttribute('aria-hidden', 'true');
+    bottomPanel.setAttribute('aria-hidden', 'true');
+    card.insertBefore(bottomPanel, card.firstChild);
+    card.insertBefore(topPanel, card.firstChild);
+
+    const title = card.querySelector('h3');
+    if (title) {
+      const text = title.textContent.trim();
+      title.textContent = '';
+      title.setAttribute('aria-label', text);
+      let charIndex = 0;
+      text.split(/\s+/).forEach((word, wordIndex, words) => {
+        const wordSpan = document.createElement('span');
+        wordSpan.className = 'motion-word';
+        wordSpan.setAttribute('aria-hidden', 'true');
+        Array.from(word).forEach(char => {
+          const charSpan = document.createElement('span');
+          charSpan.className = 'motion-char';
+          charSpan.textContent = char;
+          charSpan.style.setProperty('--char-index', charIndex++);
+          wordSpan.appendChild(charSpan);
+        });
+        title.appendChild(wordSpan);
+        if (wordIndex < words.length - 1) title.appendChild(document.createTextNode(' '));
+      });
+    }
+
+    const description = card.querySelector('.proj-desc');
+    if (description) {
+      const text = description.textContent.trim();
+      description.textContent = '';
+      text.split(/\s+/).forEach((word, wordIndex, words) => {
+        const wordSpan = document.createElement('span');
+        wordSpan.className = 'motion-word';
+        wordSpan.textContent = word;
+        wordSpan.style.setProperty('--word-index', wordIndex);
+        description.appendChild(wordSpan);
+        if (wordIndex < words.length - 1) description.appendChild(document.createTextNode(' '));
+      });
+    }
+  });
+}
+prepareProjectCardMotion();
+
+/* ================= SUBTLE 3D TILT + CURSOR SPOTLIGHT ================= */
 function setup3DTilt() {
-  const tiltElements = document.querySelectorAll('.tilt-card');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const tiltElements = document.querySelectorAll('.tilt-card:not(.proj-card):not(.pub-card)');
   tiltElements.forEach(card => {
+    let tiltFrame = null;
+    let pointerX = 0;
+    let pointerY = 0;
+
     card.addEventListener('mousemove', e => {
-      const rect = card.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      if (window.innerWidth <= 820 || reduceMotion.matches || !finePointer.matches) return;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      if (tiltFrame) return;
+      tiltFrame = requestAnimationFrame(() => {
+        const rect = card.getBoundingClientRect();
+        const x = (pointerX - rect.left) / rect.width - 0.5;
+        const y = (pointerY - rect.top) / rect.height - 0.5;
+        const isProject = card.classList.contains('proj-card');
+        const tilt = isProject ? 5 : 12;
+        const lift = isProject ? -4 : -6;
+        const scale = isProject ? 1.008 : 1.02;
 
-      // Update cursor coordinates for spotlight effect
-      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-
-      // Apply 3D perspective rotation and elevation
-      card.style.transform = `perspective(900px) rotateY(${x * 16}deg) rotateX(${-y * 16}deg) translateY(-6px) scale3d(1.02, 1.02, 1.02)`;
+        card.style.setProperty('--mouse-x', `${pointerX - rect.left}px`);
+        card.style.setProperty('--mouse-y', `${pointerY - rect.top}px`);
+        card.style.transform = `perspective(900px) rotateY(${x * tilt}deg) rotateX(${-y * tilt}deg) translateY(${lift}px) scale3d(${scale}, ${scale}, ${scale})`;
+        tiltFrame = null;
+      });
     });
 
     card.addEventListener('mouseleave', () => {
+      if (tiltFrame) cancelAnimationFrame(tiltFrame);
+      tiltFrame = null;
       card.style.transform = 'perspective(900px) rotateY(0deg) rotateX(0deg) translateY(0) scale3d(1, 1, 1)';
     });
   });
 }
 setup3DTilt();
+
+/* ================= FILTER-AWARE SCROLL CARD STACKS ================= */
+function setupScrollCardStacks() {
+  const desktop = window.matchMedia('(min-width: 1100px)');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const stacks = Array.from(document.querySelectorAll('.proj-grid, .pub-grid')).map(container => ({
+    container,
+    cards: []
+  }));
+  let frame = 0;
+
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const enabled = () => desktop.matches && !reduceMotion.matches;
+  const allCards = stack => Array.from(stack.container.children).filter(card =>
+    card.matches('.proj-card, .pub-card')
+  );
+  const activeCards = stack => allCards(stack).filter(card =>
+    card.dataset.filterHidden !== 'true' && getComputedStyle(card).display !== 'none'
+  );
+
+  function clearMotion(card) {
+    card.style.setProperty('--stack-scale', '1');
+    card.style.setProperty('--stack-y', '0px');
+    card.style.setProperty('--media-scale', '1.045');
+    card.style.setProperty('--stack-shade', '0');
+  }
+
+  function scheduleRender() {
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  function refreshStacks() {
+    stacks.forEach(stack => {
+      allCards(stack).forEach(card => {
+        card.style.removeProperty('z-index');
+        clearMotion(card);
+      });
+      stack.cards = activeCards(stack);
+      stack.cards.forEach((card, index) => {
+        card.style.setProperty('--stack-index', index);
+        card.style.setProperty('--stack-count', stack.cards.length);
+        if (enabled()) card.style.zIndex = String(10 + index);
+      });
+    });
+    scheduleRender();
+  }
+
+  function render() {
+    frame = 0;
+    if (!enabled()) return;
+
+    const viewportHeight = window.innerHeight;
+    stacks.forEach(stack => {
+      if (!stack.cards.length) return;
+      const rects = stack.cards.map(card => card.getBoundingClientRect());
+      const stickyTops = stack.cards.map(card => parseFloat(getComputedStyle(card).top) || 96);
+
+      stack.cards.forEach((card, index) => {
+        let depth = 0;
+        for (let nextIndex = index + 1; nextIndex < stack.cards.length; nextIndex++) {
+          const start = viewportHeight * .96;
+          const end = stickyTops[nextIndex];
+          const progress = clamp((start - rects[nextIndex].top) / Math.max(1, start - end));
+          depth += progress;
+        }
+
+        const recede = Math.min(depth, 3.5);
+        card.style.setProperty('--stack-scale', (1 - recede * .026).toFixed(4));
+        card.style.setProperty('--stack-y', `${(-recede * 12).toFixed(2)}px`);
+        card.style.setProperty('--media-scale', (1.045 + recede * .025).toFixed(4));
+        card.style.setProperty('--stack-shade', Math.min(.42, recede * .12).toFixed(3));
+      });
+    });
+  }
+
+  window.addEventListener('scroll', scheduleRender, { passive: true });
+  window.addEventListener('resize', refreshStacks, { passive: true });
+  document.addEventListener('projectfilterchange', refreshStacks);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) scheduleRender();
+  });
+  [desktop, reduceMotion].forEach(query => {
+    if (typeof query.addEventListener === 'function') query.addEventListener('change', refreshStacks);
+    else query.addListener(refreshStacks);
+  });
+  refreshStacks();
+}
+setupScrollCardStacks();
 
 /* ================= SCROLL REVEAL 3D ================= */
 const io = new IntersectionObserver(entries => {
@@ -1917,28 +2432,67 @@ const filterButtons = document.querySelectorAll('.filter-btn');
 const projectCards = document.querySelectorAll('.proj-card');
 
 filterButtons.forEach(btn => {
+  btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
   btn.addEventListener('click', () => {
-    filterButtons.forEach(b => b.classList.remove('active'));
+    filterButtons.forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
 
     const filter = btn.getAttribute('data-filter');
+    const allowMotion = window.innerWidth > 820
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      && typeof Element.prototype.animate === 'function';
+    let visibleIndex = 0;
 
     projectCards.forEach(card => {
+      if (card._filterAnimation) card._filterAnimation.cancel();
       const category = card.getAttribute('data-category');
-      if (filter === 'all' || category === filter) {
+      const shouldShow = filter === 'all' || category === filter;
+
+      if (shouldShow) {
+        const wasHidden = card.style.display === 'none';
+        card.dataset.filterHidden = 'false';
         card.style.display = 'flex';
-        setTimeout(() => {
-          card.style.opacity = '1';
-          card.style.transform = 'perspective(900px) rotateX(0) translateY(0)';
-        }, 50);
+        card.style.removeProperty('opacity');
+        card.style.removeProperty('transform');
+        card.classList.add('visible');
+
+        if (allowMotion) {
+          card._filterAnimation = card.animate([
+            { opacity: 0, transform: 'translateY(28px) scale(.98)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)' }
+          ], {
+            duration: wasHidden ? 520 : 380,
+            delay: visibleIndex * 65,
+            easing: 'cubic-bezier(.22,1,.36,1)',
+            fill: 'backwards'
+          });
+        }
+        visibleIndex++;
       } else {
-        card.style.opacity = '0';
-        card.style.transform = 'perspective(900px) rotateX(20deg) translateY(30px)';
-        setTimeout(() => {
+        card.dataset.filterHidden = 'true';
+        if (!allowMotion || card.style.display === 'none') {
           card.style.display = 'none';
-        }, 300);
+        } else {
+          card._filterAnimation = card.animate([
+            { opacity: 1, transform: 'translateY(0) scale(1)' },
+            { opacity: 0, transform: 'translateY(18px) scale(.98)' }
+          ], {
+            duration: 220,
+            easing: 'ease',
+            fill: 'forwards'
+          });
+          card._filterAnimation.onfinish = () => {
+            if (card.dataset.filterHidden === 'true') card.style.display = 'none';
+          };
+        }
       }
     });
+    document.dispatchEvent(new CustomEvent('projectfilterchange'));
+    window.setTimeout(() => document.dispatchEvent(new CustomEvent('projectfilterchange')), 240);
   });
 });
 
@@ -2035,6 +2589,22 @@ const projectData = {
       'Complete source code, training scripts, and demonstration available on GitHub.'
     ],
     stack: ['YOLO', 'OpenCV', 'PyTorch', 'Python', 'Instance Segmentation', 'Multi-Object Tracking', 'Computer Vision', 'Agricultural AI']
+  },
+  'farm-monitor': {
+    category: 'Geospatial AI & Agricultural Remote Sensing',
+    title: 'Farm Monitor — Satellite & Drone Field Intelligence',
+    badge: 'Browser GIS Workspace • Sentinel-2',
+    metric: '7 Satellite Indices • 10-Scene Season Trends',
+    githubUrl: 'https://github.com/venkateshkumarraju/Farm-Monitor',
+    description: 'A browser-based GIS workspace that helps farmers inspect fields, compare satellite imagery, and convert vegetation and moisture indices into practical field-visit and irrigation decisions. Users can upload field boundaries or draw them directly on the map, then monitor crop conditions through current imagery and season trends.',
+    keyPoints: [
+      'Supports zipped shapefile and GeoJSON boundary uploads, plus direct field-polygon drawing with WGS 84 coordinates.',
+      'Searches open Sentinel-2 L2A imagery through the Element84 Earth Search STAC API and builds NDVI/NDMI trends from the 10 newest acquisitions.',
+      'Visualizes NDVI, NDMI, NDWI, SAVI, BSI, NDRE, and EVI alongside true-color, satellite, topographic, and street map views.',
+      'Accepts georeferenced drone or Cartosat-2 GeoTIFF files with band metadata inspection and adjustable band mappings.',
+      'Persists field boundaries, monitoring dates, and season history locally in the browser for repeat field inspections.'
+    ],
+    stack: ['React', 'TypeScript', 'Vite', 'Leaflet', 'Sentinel-2 L2A', 'STAC API', 'Cloud Optimized GeoTIFF', 'NDVI', 'NDMI', 'GIS']
   }
 };
 
@@ -2329,11 +2899,15 @@ function fillWrapped(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
 
 function createDisplayTexture(entry, compact = false) {
   const canvas = document.createElement('canvas');
-  canvas.width = compact ? 8000 : 12000;
-  canvas.height = 4200;
+  const logicalWidth = compact ? 8000 : 12000;
+  const logicalHeight = 4200;
+  const textureScale = 0.25;
+  canvas.width = logicalWidth * textureScale;
+  canvas.height = logicalHeight * textureScale;
   const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
+  ctx.scale(textureScale, textureScale);
+  const w = logicalWidth;
+  const h = logicalHeight;
 
   // Glass morphism base: frosted semi-transparent dark
   ctx.clearRect(0, 0, w, h);
@@ -2424,9 +2998,10 @@ function createDisplayTexture(entry, compact = false) {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.encoding = THREE.sRGBEncoding;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = 4;
+  texture.anisotropy = 2;
   return texture;
 }
 
@@ -2438,7 +3013,6 @@ function addDisplay(group, entry, { x, y, z, width, height, compact = false }) {
     metalness: 0.1,
     roughness: 0.15,
     transmission: 0.35,
-    thickness: 0.8,
     transparent: true,
     opacity: 0.55,
     emissive: 0x1a3a42,
@@ -2613,7 +3187,7 @@ function createBuilding() {
   const concrete = new THREE.MeshStandardMaterial({ color: 0xc4c3bb, map: concreteMap, roughness: 0.91, bumpMap: concreteMap, bumpScale: 0.035 });
   const concreteDark = new THREE.MeshStandardMaterial({ color: 0x8b918d, map: concreteMap, roughness: 0.93, bumpMap: concreteMap, bumpScale: 0.025 });
   const coreMat = new THREE.MeshStandardMaterial({ color: 0x646d6b, map: concreteMap, roughness: 0.9 });
-  const glass = new THREE.MeshPhongMaterial({ color: 0x8fb6bd, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.45, shininess: 90 });
+  const glass = new THREE.MeshPhongMaterial({ color: 0x8fb6bd, transparent: true, opacity: 0.45, shininess: 90 });
   const glow = new THREE.MeshStandardMaterial({ color: 0xa6fff4, emissive: 0x4df5e7, emissiveIntensity: 1.7, roughness: 0.35 });
   const amberGlow = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xff9d32, emissiveIntensity: 1.8, roughness: 0.4 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x59676a, metalness: 0.78, roughness: 0.38 });
@@ -2769,14 +3343,14 @@ function createBuilding() {
    Adapted from the voxel-diorama concept: a four-storey career building whose floors
    each display a role; the fifth floor is under construction (next opportunity).
    Orbit: drag rotate · wheel zoom · double-click reset. */
-(function () {
+function initExperienceScene() {
   const canvas = document.getElementById('xp-canvas');
   if (!canvas || typeof THREE === 'undefined') return;
   try {
     const wrap = canvas.parentElement;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2794,7 +3368,7 @@ function createBuilding() {
     const key = new THREE.DirectionalLight(0xfff2dd, 1.15);
     key.position.set(45, 75, 45);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = -55; key.shadow.camera.right = 55;
     key.shadow.camera.top = 120; key.shadow.camera.bottom = -10;
     key.shadow.camera.near = 1; key.shadow.camera.far = 240;
@@ -2841,6 +3415,9 @@ function createBuilding() {
     building.position.set(0, 0, 0);
     building.scale.set(3, 6, 3);          // skyscraper proportions (6x height)
     scene.add(building);
+    const buildingBounds = new THREE.Box3().setFromObject(building);
+    const buildingSize = buildingBounds.getSize(new THREE.Vector3());
+    buildingBounds.getCenter(target);
 
     /* clickable project displays: click opens the project modal */
     const displays = [];
@@ -2884,9 +3461,17 @@ function createBuilding() {
     });
 
     /* damped orbit camera */
-    let theta = 0.5, phi = 0.9, dist = 150;         // goals
-    let cTheta = theta, cPhi = phi, cDist = dist;   // current
-    let dragging = false, lastX = 0, lastY = 0, lastInteract = 0;
+    const FRONT_THETA = 0;
+    const FRONT_PHI = Math.PI / 2;
+    let theta = FRONT_THETA, phi = FRONT_PHI, dist = 150; // goals
+    let cTheta = theta, cPhi = phi, cDist = dist;         // current
+    let dragging = false, lastX = 0, lastY = 0, lastInteract = 0, userMoved = false;
+    function frontCameraDistance() {
+      const halfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
+      const heightDistance = buildingSize.y / (2 * Math.tan(halfFov));
+      const widthDistance = buildingSize.x / (2 * Math.tan(halfFov) * camera.aspect);
+      return Math.max(heightDistance, widthDistance) * 1.16 + buildingSize.z * 0.5;
+    }
     function applyCam() {
       const sp = Math.sin(cPhi), y = Math.cos(cPhi);
       camera.position.set(
@@ -2896,7 +3481,7 @@ function createBuilding() {
       camera.lookAt(target);
     }
     canvas.addEventListener('pointerdown', function (e) {
-      dragging = true; lastX = e.clientX; lastY = e.clientY; lastInteract = performance.now();
+      dragging = true; userMoved = true; lastX = e.clientX; lastY = e.clientY; lastInteract = performance.now();
       canvas.style.cursor = 'grabbing';
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     });
@@ -2909,10 +3494,11 @@ function createBuilding() {
     canvas.addEventListener('pointerup', function () { dragging = false; canvas.style.cursor = 'grab'; });
     canvas.addEventListener('wheel', function (e) {
       e.preventDefault();
-      dist = Math.max(60, Math.min(230, dist + (e.deltaY > 0 ? 6 : -6)));
+      userMoved = true;
+      dist = Math.max(60, Math.min(260, dist + (e.deltaY > 0 ? 6 : -6)));
       lastInteract = performance.now();
     }, { passive: false });
-    canvas.addEventListener('dblclick', function () { theta = 0.5; phi = 0.9; dist = 150; });
+    canvas.addEventListener('dblclick', function () { userMoved = false; theta = FRONT_THETA; phi = FRONT_PHI; dist = frontCameraDistance(); });
     canvas.style.cursor = 'grab';
 
     /* resize */
@@ -2921,6 +3507,11 @@ function createBuilding() {
       renderer.setSize(wpx, hpx, false);
       camera.aspect = wpx / hpx;
       camera.updateProjectionMatrix();
+      if (!userMoved) {
+        theta = FRONT_THETA; phi = FRONT_PHI; dist = frontCameraDistance();
+        cTheta = theta; cPhi = phi; cDist = dist;
+      }
+      applyCam();
     }
     window.addEventListener('resize', resize);
     resize();
@@ -2931,22 +3522,18 @@ function createBuilding() {
       new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }, { threshold: 0.05 }).observe(wrap);
     } else { visible = true; }
 
-    let prev = performance.now();
+    let prev = performance.now(), lastFrame = 0;
     (function loop(now) {
       requestAnimationFrame(loop);
-      if (!visible) return;
+      if (!visible || now - lastFrame < 1000 / 30) return;
+      lastFrame = now;
       const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-      if (!reduceMotion && !dragging && now - lastInteract > 3000) theta += dt * 0.05; // idle auto-orbit
       const k = Math.min(1, dt * 7);
       cTheta += (theta - cTheta) * k;
       cPhi += (phi - cPhi) * k;
       cDist += (dist - cDist) * k;
       applyCam();
-      if (autoTime) { timeOfDay = (timeOfDay + dt / 80) % 1; }
-      if (!reduceMotion) {
-        // idle auto-orbit continues above; no city animations (building-only)
-      }
-      applyTime();
+      if (autoTime) { timeOfDay = (timeOfDay + dt / 80) % 1; applyTime(); }
       renderer.render(scene, camera);
     })(prev);
     
@@ -2963,7 +3550,26 @@ function createBuilding() {
     });
     setXPTime(0.42);
   } catch (err) { console.warn('3D experience scene skipped:', err); }
-})();
+}
+
+let xpSceneStarted = false;
+function startExperienceScene() {
+  if (xpSceneStarted) return;
+  xpSceneStarted = true;
+  initExperienceScene();
+}
+const xpSceneElement = document.getElementById('xpScene');
+if (xpSceneElement && 'IntersectionObserver' in window) {
+  const xpLoadObserver = new IntersectionObserver(function (entries, observer) {
+    if (!entries[0].isIntersecting) return;
+    observer.disconnect();
+    if ('requestIdleCallback' in window) requestIdleCallback(startExperienceScene, { timeout: 800 });
+    else setTimeout(startExperienceScene, 80);
+  }, { rootMargin: '600px 0px', threshold: 0.01 });
+  xpLoadObserver.observe(xpSceneElement);
+} else if (xpSceneElement) {
+  setTimeout(startExperienceScene, 120);
+}
 
 </script>
 
