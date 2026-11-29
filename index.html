@@ -1957,23 +1957,23 @@ footer .socials a:hover { color: var(--pal-blue); transform: translateY(-2px); }
       <div class="proj-card-inner">
         <div>
           <div class="proj-header">
-            <div class="proj-badge"><span class="proj-status-dot"></span>Agricultural GIS • Sentinel-2</div>
+            <div class="proj-badge"><span class="proj-status-dot"></span>Agricultural GIS • Optical + SAR</div>
             <div class="proj-icon-box">🌾</div>
           </div>
           <h3>Farm Monitor</h3>
-          <p class="proj-desc">Browser-based GIS workspace for inspecting field boundaries, comparing Sentinel-2 imagery, and turning vegetation and moisture indices into practical field-visit and irrigation decisions.</p>
+          <p class="proj-desc">Browser-based GIS workspace combining Sentinel-2 optical imagery, Sentinel-1D radar, live field weather, and seven-day advisories for crop scouting, irrigation, and spraying decisions.</p>
         </div>
         <div>
           <div class="proj-metric">
             <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
-            <span>7 Satellite Indices • 10-Scene Season Trends</span>
+            <span>7 Optical Indices • 5 Radar Layers • 7-Day Forecast</span>
           </div>
           <div class="stack">
             <span>React</span>
             <span>TypeScript</span>
             <span>Leaflet</span>
-            <span>Sentinel-2</span>
-            <span>STAC API</span>
+            <span>Sentinel-1D &amp; 2</span>
+            <span>Open-Meteo</span>
           </div>
           <div class="proj-footer">
             <span class="proj-learn-more">Deep Dive Details</span>
@@ -2591,20 +2591,22 @@ const projectData = {
     stack: ['YOLO', 'OpenCV', 'PyTorch', 'Python', 'Instance Segmentation', 'Multi-Object Tracking', 'Computer Vision', 'Agricultural AI']
   },
   'farm-monitor': {
-    category: 'Geospatial AI & Agricultural Remote Sensing',
-    title: 'Farm Monitor — Satellite & Drone Field Intelligence',
-    badge: 'Browser GIS Workspace • Sentinel-2',
-    metric: '7 Satellite Indices • 10-Scene Season Trends',
+    category: 'Geospatial AI, SAR & Agricultural Weather',
+    title: 'Farm Monitor — Optical, Radar & Weather Field Intelligence',
+    badge: 'Browser GIS Workspace • Sentinel-2 + Sentinel-1D',
+    metric: '7 Optical Indices • 5 Radar Layers • 7-Day Forecast',
     githubUrl: 'https://github.com/venkateshkumarraju/Farm-Monitor',
-    description: 'A browser-based GIS workspace that helps farmers inspect fields, compare satellite imagery, and convert vegetation and moisture indices into practical field-visit and irrigation decisions. Users can upload field boundaries or draw them directly on the map, then monitor crop conditions through current imagery and season trends.',
+    description: 'A browser-based GIS workspace that combines optical satellite imagery, all-weather radar, field-centred forecasts, and user-supplied drone imagery. It turns field boundaries and remote-sensing layers into practical crop-scouting, irrigation, and spraying guidance while keeping field observations and agronomic advice essential.',
     keyPoints: [
-      'Supports zipped shapefile and GeoJSON boundary uploads, plus direct field-polygon drawing with WGS 84 coordinates.',
-      'Searches open Sentinel-2 L2A imagery through the Element84 Earth Search STAC API and builds NDVI/NDMI trends from the 10 newest acquisitions.',
-      'Visualizes NDVI, NDMI, NDWI, SAVI, BSI, NDRE, and EVI alongside true-color, satellite, topographic, and street map views.',
-      'Accepts georeferenced drone or Cartosat-2 GeoTIFF files with band metadata inspection and adjustable band mappings.',
-      'Persists field boundaries, monitoring dates, and season history locally in the browser for repeat field inspections.'
+      'Supports zipped shapefile and GeoJSON boundary uploads, direct field-polygon drawing, WGS 84 coordinates, and automatic zoom and area calculation.',
+      'Retrieves Sentinel-2 L2A imagery through the Element84 Earth Search STAC API, visualizes seven optical indices, and builds NDVI/NDMI trends from the 10 newest acquisitions.',
+      'Adds calibrated, terrain-corrected Sentinel-1D SAR through Microsoft Planetary Computer with VV, VH, RVI, NDPI, and VH/VV layers for monitoring through cloud and darkness.',
+      'Loads live temperature, wind, humidity, rainfall, soil-moisture estimates, ET₀, and air quality, with a seven-day rainfall forecast and advisories for irrigation, spraying, heat, and heavy rain.',
+      'Checks for new imagery every 10 days while the app is open and supports satellite, topographic, and street base maps.',
+      'Accepts lawfully obtained, georeferenced drone or Cartosat-2 GeoTIFF files with band metadata inspection and adjustable band mappings.',
+      'Persists field boundaries, monitoring dates, and season history in the current browser; no account, server database, or cross-device sync is implied.'
     ],
-    stack: ['React', 'TypeScript', 'Vite', 'Leaflet', 'Sentinel-2 L2A', 'STAC API', 'Cloud Optimized GeoTIFF', 'NDVI', 'NDMI', 'GIS']
+    stack: ['React', 'TypeScript', 'Vite', 'Leaflet', 'Sentinel-2 L2A', 'Sentinel-1D RTC', 'Element84 STAC', 'Microsoft Planetary Computer', 'Open-Meteo', 'Cloud Optimized GeoTIFF', 'NDVI/NDMI', 'SAR', 'GIS']
   }
 };
 
